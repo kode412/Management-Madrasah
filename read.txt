@@ -1,0 +1,145 @@
+Siap—aku sudah pelajari strukturmu (CodeIgniter, view public.php, controller Landing.php, model Landing_model.php, dan admin_form.php). Berikut rancangan + implementasi singkat untuk 6 poinmu. Semua file siap diunduh dan langsung plug-and-play (tinggal mapping ke folder proyekmu).
+
+Ringkas Implementasi (sesuai 6 poin)
+Pisah halaman Sejarah & Visi-Misi
+
+✅ Tambah route & view terpisah:
+
+sejarah.view.php
+
+visi_misi.view.php
+✅ Tambah method di controller: sejarah() & visi_misi() (ada di Landing.updated.php).
+✅ Navbar otomatis mengarah ke page baru (lihat partial navbar di bawah).
+
+Menu Pendaftaran (aktif/nonaktif dari admin + upload file)
+
+✅ Field baru di model/DB: registration_enabled (bool) & registration_file (path).
+✅ Tab admin khusus Pendaftaran: toggle aktif/nonaktif + upload file (pdf/doc/gambar).
+✅ Halaman publik Pendaftaran: pendaftaran.view.php hanya tampil jika registration_enabled=1.
+✅ Link “Pendaftaran” muncul di navbar hanya saat aktif.
+
+“Fitur Unggulan” → “Program Unggulan” (dinamis dari admin)
+
+✅ Field baru programs_json (array fleksibel).
+✅ Tab admin Program (repeater sederhana: tambah/hapus item, judul, deskripsi, ikon).
+✅ Section publik “Program Unggulan” di beranda membaca programs_json.
+
+Branding: logo navbar, nama sekolah, favicon
+
+✅ Field baru: brand_logo, favicon (upload di tab Branding).
+✅ Navbar pakai logo + nama sekolah; <link rel="icon" ...> otomatis jika favicon tersedia.
+
+Admin: tiap tab “mandiri” & simpan sesi per tab
+
+✅ Form & endpoint terpisah per tab:
+save_branding, save_content, save_programs, save_registration.
+✅ Persist tab aktif via localStorage + query ?tab=... (reload tetap di tab yang sama).
+✅ Submit di 1 tab tidak mengganggu data tab lain.
+
+Navbar responsif & modern
+
+✅ Partial navbar minimalis + mobile menu (hamburger), tanpa bergantung ke framework besar:
+
+navbar.partial.php
+
+assets/navbar.css
+✅ Ada partial footer: footer.partial.php
+
+File yang Aku Siapkan
+
+Model (update): Landing_model.updated.php
+
+Controller (update): Landing.updated.php
+
+Admin form (update): admin_form.updated.php
+
+View publik (update – beranda ringkas): public.updated.php
+
+View halaman baru:
+
+sejarah.view.php
+
+visi_misi.view.php
+
+pendaftaran.view.php
+
+Partial:
+
+navbar.partial.php
+
+footer.partial.php
+
+Aset:
+
+assets/navbar.css
+
+SQL migrasi (tambahan kolom): sql_migration_landing_additions.sql
+
+Cara Integrasi (singkat & aman)
+
+DB Migration
+Jalankan: sql_migration_landing_additions.sql
+
+Jika DB lama tidak support JSON, pakai TEXT (sudah kusematkan alternatif di file SQL).
+
+Model & Controller
+
+Ganti application/models/Landing_model.php ⇒ file Landing_model.updated.php
+
+Ganti application/controllers/Landing.php ⇒ file Landing.updated.php
+
+Views
+
+Beranda: ganti application/views/landing/public.php ⇒ public.updated.php
+
+Buat folder partials (jika belum ada): application/views/landing/partials/
+
+Taruh navbar.partial.php sebagai application/views/landing/partials/navbar.php
+
+Taruh footer.partial.php sebagai application/views/landing/partials/footer.php
+
+Tambahkan halaman baru:
+
+application/views/landing/sejarah.php ⇒ sejarah.view.php
+
+application/views/landing/visi_misi.php ⇒ visi_misi.view.php
+
+application/views/landing/pendaftaran.php ⇒ pendaftaran.view.php
+
+Admin
+
+Ganti application/views/landing/admin_form.php ⇒ admin_form.updated.php
+
+Assets
+
+Taruh assets/navbar.css ke public/assets/navbar.css (atau sesuai struktur asset-mu).
+Sesuaikan base_url('assets/navbar.css') jika path berbeda.
+
+Routes (CodeIgniter) — tambah di application/config/routes.php:
+
+$route['landing/sejarah']    = 'landing/sejarah';
+$route['landing/visi_misi']  = 'landing/visi_misi';
+$route['landing/pendaftaran']= 'landing/pendaftaran';
+$route['admin/landing']      = 'landing/admin';
+$route['landing/save_branding']     = 'landing/save_branding';
+$route['landing/save_content']      = 'landing/save_content';
+$route['landing/save_programs']     = 'landing/save_programs';
+$route['landing/save_registration'] = 'landing/save_registration';
+
+Catatan Teknis & Best Practice
+
+Keamanan upload: sudah dibatasi ekstensi & ukuran. Jika perlu, tambahkan scan MIME & rename (sudah encrypt_name=true).
+
+Visibility menu “Pendaftaran”: otomatis tampil hanya jika registration_enabled=1.
+
+Program Unggulan: format JSON sederhana [{ "title": "...", "desc": "...", "icon": "…" }]. Ikon bisa diisi teks/emoji atau HTML icon.
+
+Favicon: dukung ico/png/jpg/svg/gif.
+
+Stabilitas admin: tiap tab punya endpoint sendiri → submit di satu tab tak memengaruhi tab lain; tab aktif dipertahankan via localStorage + query ?tab=....
+
+Kalau kamu mau, aku bisa langsung merge isi konten lama (Sejarah, Visi, Misi, Fitur) dari public.php ke halaman baru secara otomatis juga. Tinggal bilang, nanti aku ekstrak teksnya dan update file view-nya biar persis seperti konten yang sekarang
+
+$route['landing/sejarah']      = 'landing/sejarah';
+$route['landing/visi_misi']    = 'landing/visi_misi';
+$route['landing/pendaftaran']  = 'landing/pendaftaran';

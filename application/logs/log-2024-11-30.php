@@ -1,0 +1,39 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+
+ERROR - 2024-11-30 05:45:01 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:01 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:01 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:01 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:01 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:01 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:03 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:08 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:08 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:08 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:08 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:08 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:08 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:16 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:16 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:16 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:16 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:16 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:16 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:20 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:20 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:20 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:20 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:20 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 05:45:20 --> Severity: Notice --> Undefined property: stdClass::$jam_ke /home/daruss11/matsanuda/ujian/application/views/members/guru/dashboard.php 227
+ERROR - 2024-11-30 08:26:31 --> Severity: Notice --> Trying to get property 'istirahat' of non-object /home/daruss11/matsanuda/ujian/application/controllers/Dashboard.php 7

@@ -1,0 +1,744 @@
+new SQL
+
+CREATE TABLE `landing_why` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `title` VARCHAR(200) NOT NULL,
+  `slug`  VARCHAR(200) NOT NULL,
+  `excerpt` TEXT DEFAULT NULL,              -- dipakai untuk ringkasan (readmore)
+  `content` LONGTEXT DEFAULT NULL,
+  `image` VARCHAR(500) DEFAULT NULL,
+  `order_no` INT(11) DEFAULT 0,
+  `is_published` TINYINT(1) DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_landing_why_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+CREATE TABLE `gallery_albums` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `title` VARCHAR(200) NOT NULL,
+  `slug`  VARCHAR(200) NOT NULL,
+  `description` TEXT DEFAULT NULL,
+  `cover_image` VARCHAR(500) DEFAULT NULL,
+  `is_published` TINYINT(1) DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_gallery_albums_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `gallery_media` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `album_id` INT(11) NOT NULL,
+  `media_type` ENUM('image','video') NOT NULL,
+  `url` VARCHAR(500) NOT NULL,        -- gambar/video URL (video bisa YouTube/Vimeo/MP4)
+  `thumb_url` VARCHAR(500) DEFAULT NULL,
+  `caption` VARCHAR(255) DEFAULT NULL,
+  `sort_order` INT(11) DEFAULT 0,
+  `is_published` TINYINT(1) DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `fk_media_album` (`album_id`),
+  CONSTRAINT `fk_media_album` FOREIGN KEY (`album_id`) REFERENCES `gallery_albums` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+ALTER TABLE `landing_config`
+  ADD COLUMN `registration_pdf` VARCHAR(500) DEFAULT NULL AFTER `registration_enabled`;
+ALTER TABLE `landing_config`
+  ADD COLUMN `registration_pdf` VARCHAR(500) DEFAULT NULL AFTER `registration_enabled`;
+
+Routing
+// Public
+$route['kenapa-harus-matsanuda'] = 'landing/why';
+$route['kenapa-harus-matsanuda/(:any)'] = 'landing/why_detail/$1';   // by slug (opsional)
+$route['galeri'] = 'landing/gallery';
+$route['galeri/album/(:any)'] = 'landing/album/$1';                   // album by slug
+$route['pendaftaran'] = 'landing/register';
+
+// Admin (CRUD)
+$route['admin/why'] = 'landing/admin_why_index';
+$route['admin/why/create'] = 'landing/admin_why_create';
+$route['admin/why/edit/(:num)'] = 'landing/admin_why_edit/$1';
+$route['admin/why/delete/(:num)'] = 'landing/admin_why_delete/$1';
+
+$route['admin/galeri'] = 'landing/admin_album_index';
+$route['admin/galeri/album/create'] = 'landing/admin_album_create';
+$route['admin/galeri/album/edit/(:num)'] = 'landing/admin_album_edit/$1';
+$route['admin/galeri/album/delete/(:num)'] = 'landing/admin_album_delete/$1';
+
+$route['admin/galeri/media/(:num)'] = 'landing/admin_media_index/$1'; // album_id
+$route['admin/galeri/media/create/(:num)'] = 'landing/admin_media_create/$1';
+$route['admin/galeri/media/edit/(:num)'] = 'landing/admin_media_edit/$1';
+$route['admin/galeri/media/delete/(:num)'] = 'landing/admin_media_delete/$1';
+
+$route['admin/pendaftaran/config'] = 'landing/admin_registration_config';
+
+
+Controller
+
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Landing extends CI_Controller
+{
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->model('Landing_model', 'lm');
+        $this->load->helper(['url','form','text']);
+        $this->load->library(['session','form_validation','upload']);
+    }
+
+    /* =======================
+     * PUBLIC PAGES
+     * ======================= */
+
+    // Menu: Kenapa harus Matsanuda?
+    public function why()
+    {
+        $data['items'] = $this->lm->why_list_published();
+        $data['page_title'] = 'Kenapa harus Matsanuda?';
+        $this->load->view('public/why_index', $data);
+    }
+
+    public function why_detail($slug)
+    {
+        $item = $this->lm->why_get_by_slug($slug);
+        if (!$item || !$item->is_published) show_404();
+        $data['item'] = $item;
+        $data['page_title'] = $item->title;
+        $this->load->view('public/why_detail', $data);
+    }
+
+    // Galeri
+    public function gallery()
+    {
+        $data['albums'] = $this->lm->album_list_published();
+        $data['page_title'] = 'Galeri';
+        $this->load->view('public/gallery_albums', $data);
+    }
+
+    public function album($slug)
+    {
+        $album = $this->lm->album_get_by_slug($slug);
+        if (!$album || !$album->is_published) show_404();
+
+        $data['album']  = $album;
+        $data['media']  = $this->lm->media_list_published($album->id);
+        $data['page_title'] = $album->title;
+        $this->load->view('public/gallery_media', $data);
+    }
+
+    // Pendaftaran (toggle + pdf pengumuman)
+    public function register()
+    {
+        $config = $this->lm->get_config(); // baca landing_config id=1 (misal)
+        if (!$config || (int)$config->registration_enabled !== 1) {
+            show_error('Pendaftaran saat ini tidak dibuka.', 403);
+        }
+
+        if ($this->input->method() === 'post') {
+            $this->form_validation->set_rules('nama','Nama','required|min_length[3]');
+            $this->form_validation->set_rules('email','Email','required|valid_email');
+            $this->form_validation->set_rules('phone','No. HP','trim');
+
+            if ($this->form_validation->run()) {
+                $payload = [
+                    'nama'   => $this->input->post('nama', true),
+                    'email'  => $this->input->post('email', true),
+                    'phone'  => $this->input->post('phone', true),
+                    'message'=> $this->input->post('message', true),
+                ];
+                $this->lm->registration_insert($payload);
+                $this->session->set_flashdata('ok','Pendaftaran terkirim. Terima kasih!');
+                redirect('pendaftaran');
+            } else {
+                $this->session->set_flashdata('err', validation_errors());
+            }
+        }
+
+        $data['config'] = $config;
+        $data['page_title'] = 'Form Pendaftaran';
+        $this->load->view('public/register_form', $data);
+    }
+
+    /* =======================
+     * ADMIN - WHY
+     * ======================= */
+
+    public function admin_why_index()
+    {
+        $this->_admin_guard();
+        $data['items'] = $this->lm->why_list_all();
+        $this->load->view('admin/why_index', $data);
+    }
+
+    public function admin_why_create()
+    {
+        $this->_admin_guard();
+
+        if ($this->input->method() === 'post') {
+            $this->_why_validate();
+            if ($this->form_validation->run()) {
+                $save = $this->_why_build_payload();
+                $this->lm->why_insert($save);
+                $this->session->set_flashdata('ok','Berhasil ditambahkan');
+                redirect('admin/why');
+            }
+        }
+        $this->load->view('admin/why_form');
+    }
+
+    public function admin_why_edit($id)
+    {
+        $this->_admin_guard();
+        $item = $this->lm->why_get($id);
+        if (!$item) show_404();
+
+        if ($this->input->method() === 'post') {
+            $this->_why_validate();
+            if ($this->form_validation->run()) {
+                $save = $this->_why_build_payload($item->image);
+                $this->lm->why_update($id, $save);
+                $this->session->set_flashdata('ok','Berhasil disimpan');
+                redirect('admin/why');
+            }
+        }
+        $this->load->view('admin/why_form', ['item'=>$item]);
+    }
+
+    public function admin_why_delete($id)
+    {
+        $this->_admin_guard();
+        $this->lm->why_delete($id);
+        $this->session->set_flashdata('ok','Berhasil dihapus');
+        redirect('admin/why');
+    }
+
+    private function _why_validate()
+    {
+        $this->form_validation->set_rules('title','Judul','required|min_length[3]');
+        $this->form_validation->set_rules('slug','Slug','required|alpha_dash');
+    }
+    private function _why_build_payload($currentImage = null)
+    {
+        $image = $currentImage;
+        if (!empty($_FILES['image']['name'])) {
+            $image = $this->_do_upload('image', 'uploads/why');
+        }
+        return [
+            'title' => $this->input->post('title', true),
+            'slug'  => $this->input->post('slug', true),
+            'excerpt' => $this->input->post('excerpt', false),
+            'content' => $this->input->post('content', false),
+            'image'   => $image,
+            'order_no'=> (int)$this->input->post('order_no'),
+            'is_published' => (int)$this->input->post('is_published', true),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+    }
+
+    /* =======================
+     * ADMIN - GALERI
+     * ======================= */
+
+    public function admin_album_index()
+    {
+        $this->_admin_guard();
+        $data['albums'] = $this->lm->album_list_all();
+        $this->load->view('admin/album_index', $data);
+    }
+
+    public function admin_album_create()
+    {
+        $this->_admin_guard();
+        if ($this->input->method()==='post') {
+            $payload = $this->_album_build_payload();
+            $this->lm->album_insert($payload);
+            $this->session->set_flashdata('ok','Album dibuat');
+            redirect('admin/galeri');
+        }
+        $this->load->view('admin/album_form');
+    }
+
+    public function admin_album_edit($id)
+    {
+        $this->_admin_guard();
+        $album = $this->lm->album_get($id);
+        if (!$album) show_404();
+
+        if ($this->input->method()==='post') {
+            $payload = $this->_album_build_payload($album->cover_image);
+            $this->lm->album_update($id,$payload);
+            $this->session->set_flashdata('ok','Album disimpan');
+            redirect('admin/galeri');
+        }
+
+        $this->load->view('admin/album_form',['album'=>$album]);
+    }
+
+    public function admin_album_delete($id)
+    {
+        $this->_admin_guard();
+        $this->lm->album_delete($id);
+        $this->session->set_flashdata('ok','Album dihapus');
+        redirect('admin/galeri');
+    }
+
+    private function _album_build_payload($currentCover=null)
+    {
+        $cover = $currentCover;
+        if (!empty($_FILES['cover_image']['name'])) {
+            $cover = $this->_do_upload('cover_image','uploads/albums');
+        }
+        return [
+            'title' => $this->input->post('title', true),
+            'slug'  => $this->input->post('slug', true),
+            'description' => $this->input->post('description', false),
+            'cover_image' => $cover,
+            'is_published'=> (int)$this->input->post('is_published', true),
+            'updated_at'  => date('Y-m-d H:i:s'),
+        ];
+    }
+
+    // Media CRUD
+    public function admin_media_index($album_id)
+    {
+        $this->_admin_guard();
+        $data['album'] = $this->lm->album_get($album_id);
+        if (!$data['album']) show_404();
+        $data['items'] = $this->lm->media_list_all($album_id);
+        $this->load->view('admin/media_index', $data);
+    }
+
+    public function admin_media_create($album_id)
+    {
+        $this->_admin_guard();
+        if ($this->input->method()==='post') {
+            $payload = $this->_media_build_payload($album_id);
+            $this->lm->media_insert($payload);
+            $this->session->set_flashdata('ok','Media ditambahkan');
+            redirect('admin/galeri/media/'.$album_id);
+        }
+        $this->load->view('admin/media_form', ['album_id'=>$album_id]);
+    }
+
+    public function admin_media_edit($id)
+    {
+        $this->_admin_guard();
+        $item = $this->lm->media_get($id);
+        if (!$item) show_404();
+
+        if ($this->input->method()==='post') {
+            $payload = $this->_media_build_payload($item->album_id, $item);
+            $this->lm->media_update($id,$payload);
+            $this->session->set_flashdata('ok','Media disimpan');
+            redirect('admin/galeri/media/'.$item->album_id);
+        }
+
+        $this->load->view('admin/media_form', ['item'=>$item,'album_id'=>$item->album_id]);
+    }
+
+    public function admin_media_delete($id)
+    {
+        $this->_admin_guard();
+        $item = $this->lm->media_get($id);
+        if ($item) {
+            $this->lm->media_delete($id);
+            $this->session->set_flashdata('ok','Media dihapus');
+            redirect('admin/galeri/media/'.$item->album_id);
+        }
+        show_404();
+    }
+
+    private function _media_build_payload($album_id, $current=null)
+    {
+        $url = $current ? $current->url : null;
+        $thumb = $current ? $current->thumb_url : null;
+
+        // untuk image, upload file; untuk video bisa input URL
+        if ($this->input->post('media_type')==='image' && !empty($_FILES['file']['name'])) {
+            $url = $this->_do_upload('file','uploads/media');
+        } else if ($this->input->post('media_type')==='video') {
+            $url = $this->input->post('video_url', true);
+        }
+
+        if (!empty($_FILES['thumb']['name'])) {
+            $thumb = $this->_do_upload('thumb','uploads/media/thumbs');
+        }
+
+        return [
+            'album_id' => (int)$album_id,
+            'media_type' => $this->input->post('media_type', true),
+            'url' => $url,
+            'thumb_url' => $thumb,
+            'caption' => $this->input->post('caption', true),
+            'sort_order' => (int)$this->input->post('sort_order'),
+            'is_published' => (int)$this->input->post('is_published', true),
+        ];
+    }
+
+    /* =======================
+     * ADMIN - REGISTRATION CONFIG
+     * ======================= */
+
+    public function admin_registration_config()
+    {
+        $this->_admin_guard();
+
+        $config = $this->lm->get_config(); // id=1
+        if ($this->input->method()==='post') {
+            $enabled = (int)$this->input->post('registration_enabled');
+            $pdf = $config ? $config->registration_pdf : null;
+
+            if (!empty($_FILES['registration_pdf']['name'])) {
+                $pdf = $this->_do_upload('registration_pdf','uploads/registration','pdf'); // paksa pdf
+            }
+
+            $this->lm->config_update([
+                'registration_enabled' => $enabled,
+                'registration_pdf'     => $pdf,
+                'updated_at'           => date('Y-m-d H:i:s')
+            ]);
+
+            $this->session->set_flashdata('ok','Konfigurasi pendaftaran disimpan');
+            redirect('admin/pendaftaran/config');
+        }
+
+        $this->load->view('admin/registration_config', ['config'=>$config]);
+    }
+
+    /* =======================
+     * UTIL
+     * ======================= */
+
+    private function _do_upload($field, $path, $allowed='jpg|jpeg|png|webp')
+    {
+        @mkdir(FCPATH.$path, 0777, true);
+        $config = [
+            'upload_path'   => FCPATH.$path,
+            'allowed_types' => $allowed,
+            'encrypt_name'  => true,
+            'max_size'      => 4096
+        ];
+        $this->upload->initialize($config);
+        if (!$this->uploadModel->do_upload($field)) {
+            show_error($this->upload->display_errors('', ''), 500);
+        }
+        $up = $this->upload->data();
+        return $path.'/'.$up['file_name'];
+    }
+
+    private function _admin_guard()
+    {
+        // sesuaikan dengan auth kamu
+        if (!$this->session->userdata('is_admin')) {
+            show_error('Unauthorized', 401);
+        }
+    }
+}
+
+Model
+
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Landing_model extends CI_Model
+{
+    /* CONFIG */
+    public function get_config($id=1) {
+        return $this->db->get_where('landing_config',['id'=>$id])->row();
+    }
+    public function config_update($data, $id=1) {
+        $this->db->where('id',$id)->update('landing_config',$data);
+        return $this->db->affected_rows();
+    }
+
+    /* WHY */
+    public function why_list_published() {
+        return $this->db->order_by('order_no','asc')
+                        ->get_where('landing_why',['is_published'=>1])->result();
+    }
+    public function why_get_by_slug($slug) {
+        return $this->db->get_where('landing_why',['slug'=>$slug])->row();
+    }
+    public function why_list_all() {
+        return $this->db->order_by('order_no','asc')->get('landing_why')->result();
+    }
+    public function why_get($id) {
+        return $this->db->get_where('landing_why',['id'=>$id])->row();
+    }
+    public function why_insert($data) {
+        $data['created_at'] = date('Y-m-d H:i:s');
+        $this->db->insert('landing_why',$data);
+        return $this->db->insert_id();
+    }
+    public function why_update($id,$data) {
+        $this->db->where('id',$id)->update('landing_why',$data);
+        return $this->db->affected_rows();
+    }
+    public function why_delete($id) {
+        return $this->db->delete('landing_why',['id'=>$id]);
+    }
+
+    /* ALBUM */
+    public function album_list_published() {
+        return $this->db->order_by('created_at','desc')
+                        ->get_where('gallery_albums',['is_published'=>1])->result();
+    }
+    public function album_list_all() {
+        return $this->db->order_by('created_at','desc')->get('gallery_albums')->result();
+    }
+    public function album_get_by_slug($slug) {
+        return $this->db->get_where('gallery_albums',['slug'=>$slug])->row();
+    }
+    public function album_get($id) {
+        return $this->db->get_where('gallery_albums',['id'=>$id])->row();
+    }
+    public function album_insert($data) {
+        $data['created_at'] = date('Y-m-d H:i:s');
+        $this->db->insert('gallery_albums',$data);
+        return $this->db->insert_id();
+    }
+    public function album_update($id,$data) {
+        $this->db->where('id',$id)->update('gallery_albums',$data);
+        return $this->db->affected_rows();
+    }
+    public function album_delete($id) {
+        return $this->db->delete('gallery_albums',['id'=>$id]);
+    }
+
+    /* MEDIA */
+    public function media_list_published($album_id) {
+        return $this->db->order_by('sort_order','asc')
+                        ->get_where('gallery_media',['album_id'=>$album_id,'is_published'=>1])->result();
+    }
+    public function media_list_all($album_id) {
+        return $this->db->order_by('sort_order','asc')
+                        ->get_where('gallery_media',['album_id'=>$album_id])->result();
+    }
+    public function media_get($id) {
+        return $this->db->get_where('gallery_media',['id'=>$id])->row();
+    }
+    public function media_insert($data) {
+        $this->db->insert('gallery_media',$data);
+        return $this->db->insert_id();
+    }
+    public function media_update($id,$data) {
+        $this->db->where('id',$id)->update('gallery_media',$data);
+        return $this->db->affected_rows();
+    }
+    public function media_delete($id) {
+        return $this->db->delete('gallery_media',['id'=>$id]);
+    }
+
+    /* REGISTRATION */
+    public function registration_insert($payload) {
+        $this->db->insert('landing_registrations', $payload);
+        return $this->db->insert_id();
+    }
+}
+
+why_index.php
+
+<h1><?= html_escape($page_title) ?></h1>
+<div class="row">
+<?php foreach($items as $it): ?>
+  <div class="col-md-4 mb-3">
+    <div class="card h-100">
+      <?php if($it->image): ?><img class="card-img-top" src="<?= base_url($it->image) ?>" alt=""><?php endif; ?>
+      <div class="card-body">
+        <h5 class="card-title"><?= html_escape($it->title) ?></h5>
+        <p class="card-text"><?= character_limiter(strip_tags($it->excerpt ?: $it->content), 160) ?></p>
+        <a class="btn btn-primary" href="<?= site_url('kenapa-harus-matsanuda/'.$it->slug) ?>">Read more</a>
+      </div>
+    </div>
+  </div>
+<?php endforeach; ?>
+</div>
+
+Gallery_albums.php
+
+<h1><?= html_escape($page_title) ?></h1>
+<div class="row">
+<?php foreach($albums as $al): ?>
+  <div class="col-md-3 mb-3">
+    <a href="<?= site_url('galeri/album/'.$al->slug) ?>" class="text-decoration-none">
+      <div class="card h-100">
+        <?php if($al->cover_image): ?><img class="card-img-top" src="<?= base_url($al->cover_image) ?>"><?php endif; ?>
+        <div class="card-body">
+          <h6 class="card-title mb-0"><?= html_escape($al->title) ?></h6>
+        </div>
+      </div>
+    </a>
+  </div>
+<?php endforeach; ?>
+</div>
+
+Gallery_media.php
+
+<h1><?= html_escape($album->title) ?></h1>
+<p><?= $album->description ?></p>
+<div class="row">
+<?php foreach($media as $m): ?>
+  <div class="col-md-4 mb-3">
+    <div class="card h-100">
+      <?php if($m->media_type==='image'): ?>
+        <img class="card-img-top" src="<?= base_url($m->url) ?>">
+      <?php else: ?>
+        <!-- video: bisa url YouTube (embed) atau mp4 -->
+        <?php if (preg_match('~(youtube\.com|youtu\.be)~', $m->url)): ?>
+          <div class="ratio ratio-16x9">
+            <iframe src="<?= htmlspecialchars($m->url) ?>" allowfullscreen></iframe>
+          </div>
+        <?php else: ?>
+          <video controls class="w-100"><source src="<?= htmlspecialchars($m->url) ?>"></video>
+        <?php endif; ?>
+      <?php endif; ?>
+      <?php if($m->caption): ?><div class="card-body"><small><?= html_escape($m->caption) ?></small></div><?php endif; ?>
+    </div>
+  </div>
+<?php endforeach; ?>
+</div>
+<a href="<?= site_url('galeri') ?>" class="btn btn-light mt-3">Kembali</a>
+
+register_form.php
+<h1><?= html_escape($page_title) ?></h1>
+
+<?php if ($this->session->flashdata('ok')): ?>
+  <div class="alert alert-success"><?= $this->session->flashdata('ok') ?></div>
+<?php endif; ?>
+<?php if ($this->session->flashdata('err')): ?>
+  <div class="alert alert-danger"><?= $this->session->flashdata('err') ?></div>
+<?php endif; ?>
+
+<?php if (!empty($config->registration_pdf)): ?>
+  <p><a class="btn btn-outline-secondary" target="_blank" href="<?= base_url($config->registration_pdf) ?>">
+    Lihat Pengumuman (PDF)
+  </a></p>
+<?php endif; ?>
+
+<form method="post">
+  <div class="mb-3">
+    <label>Nama</label>
+    <input type="text" name="nama" class="form-control" required>
+  </div>
+  <div class="mb-3">
+    <label>Email</label>
+    <input type="email" name="email" class="form-control" required>
+  </div>
+  <div class="mb-3">
+    <label>No. HP</label>
+    <input type="text" name="phone" class="form-control">
+  </div>
+  <div class="mb-3">
+    <label>Pesan</label>
+    <textarea name="message" class="form-control" rows="4"></textarea>
+  </div>
+  <button class="btn btn-primary">Kirim</button>
+</form>
+
+
+views/admin/why_inde.php
+<h3>Kenapa harus Matsanuda?</h3>
+<p><a class="btn btn-success" href="<?= site_url('admin/why/create') ?>">Tambah</a></p>
+<table class="table table-bordered">
+  <thead><tr><th>#</th><th>Judul</th><th>Slug</th><th>Publish</th><th>Urut</th><th>Aksi</th></tr></thead>
+  <tbody>
+    <?php foreach($items as $i): ?>
+      <tr>
+        <td><?= $i->id ?></td>
+        <td><?= html_escape($i->title) ?></td>
+        <td><?= html_escape($i->slug) ?></td>
+        <td><?= $i->is_published ? 'Yes':'No' ?></td>
+        <td><?= (int)$i->order_no ?></td>
+        <td>
+          <a class="btn btn-sm btn-info" href="<?= site_url('admin/why/edit/'.$i->id) ?>">Edit</a>
+          <a class="btn btn-sm btn-danger" onclick="return confirm('Hapus?')" href="<?= site_url('admin/why/delete/'.$i->id) ?>">Hapus</a>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+  </tbody>
+</table>
+
+why_form.php
+<h3><?= isset($item)?'Edit':'Tambah' ?> - Kenapa harus Matsanuda?</h3>
+<form method="post" enctype="multipart/form-data">
+  <div class="mb-3">
+    <label>Judul</label>
+    <input name="title" class="form-control" value="<?= isset($item)?html_escape($item->title):'' ?>" required>
+  </div>
+  <div class="mb-3">
+    <label>Slug</label>
+    <input name="slug" class="form-control" value="<?= isset($item)?html_escape($item->slug):'' ?>" required>
+  </div>
+  <div class="mb-3">
+    <label>Excerpt (Ringkasan)</label>
+    <textarea name="excerpt" class="form-control" rows="3"><?= isset($item)?$item->excerpt:'' ?></textarea>
+    <small class="text-muted">Ditampilkan di listing + tombol Read more</small>
+  </div>
+  <div class="mb-3">
+    <label>Isi</label>
+    <textarea name="content" class="form-control" rows="8"><?= isset($item)?$item->content:'' ?></textarea>
+  </div>
+  <div class="mb-3">
+    <label>Gambar</label>
+    <?php if(isset($item) && $item->image): ?>
+      <div><img src="<?= base_url($item->image) ?>" style="max-height:120px"></div>
+    <?php endif; ?>
+    <input type="file" name="image" class="form-control">
+  </div>
+  <div class="mb-3">
+    <label>Urutan</label>
+    <input type="number" name="order_no" class="form-control" value="<?= isset($item)?(int)$item->order_no:0 ?>">
+  </div>
+  <div class="mb-3">
+    <label>Publish?</label>
+    <select name="is_published" class="form-control">
+      <option value="1" <?= isset($item)&&$item->is_published?'selected':'' ?>>Ya</option>
+      <option value="0" <?= isset($item)&&!$item->is_published?'selected':'' ?>>Tidak</option>
+    </select>
+  </div>
+  <button class="btn btn-primary">Simpan</button>
+  <a class="btn btn-light" href="<?= site_url('admin/why') ?>">Kembali</a>
+</form>
+
+views/admin/registration_config.php
+<h3>Konfigurasi Pendaftaran</h3>
+<?php if ($this->session->flashdata('ok')): ?>
+  <div class="alert alert-success"><?= $this->session->flashdata('ok') ?></div>
+<?php endif; ?>
+<form method="post" enctype="multipart/form-data">
+  <div class="mb-3">
+    <label>Aktifkan Pendaftaran?</label>
+    <select name="registration_enabled" class="form-control">
+      <option value="1" <?= !empty($config) && (int)$config->registration_enabled===1?'selected':'' ?>>Ya</option>
+      <option value="0" <?= !empty($config) && (int)$config->registration_enabled===0?'selected':'' ?>>Tidak</option>
+    </select>
+  </div>
+  <div class="mb-3">
+    <label>PDF Pengumuman (opsional)</label>
+    <?php if(!empty($config->registration_pdf)): ?>
+      <p>File saat ini: <a target="_blank" href="<?= base_url($config->registration_pdf) ?>">Lihat</a></p>
+    <?php endif; ?>
+    <input type="file" name="registration_pdf" class="form-control" accept="application/pdf">
+  </div>
+  <button class="btn btn-primary">Simpan</button>
+</form>
+
+navbar
+<li class="nav-item"><a class="nav-link" href="<?= site_url('kenapa-harus-matsanuda') ?>">Kenapa harus Matsanuda?</a></li>
+<li class="nav-item"><a class="nav-link" href="<?= site_url('galeri') ?>">Galeri</a></li>
+<li class="nav-item"><a class="nav-link" href="<?= site_url('pendaftaran') ?>">Pendaftaran</a></li>
+
+sidebar
+<li><a href="<?= site_url('admin/why') ?>">Kenapa harus Matsanuda?</a></li>
+<li><a href="<?= site_url('admin/galeri') ?>">Galeri (Album)</a></li>
+<li><a href="<?= site_url('admin/pendaftaran/config') ?>">Pendaftaran (Config)</a></li>
+
+
+
+

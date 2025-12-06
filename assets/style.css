@@ -1,0 +1,62 @@
+
+:root{
+  --radius-xxl: 1.25rem;
+}
+body{
+  font-feature-settings: "cv11", "ss01";
+  background: #f8fafc;
+}
+.gradient-text{
+  background: linear-gradient(90deg, #0d6efd, #6610f2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-card{
+  background: white;
+  border-radius: var(--radius-xxl);
+}
+.bg-gradient{
+  background: linear-gradient(160deg, #ffffff 0%, #f0f5ff 100%);
+}
+.bg-accent-blob{
+  position: absolute;
+  right: -120px;
+  bottom: -120px;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(closest-side, rgba(13,110,253,.25), rgba(102,16,242,.15), transparent 70%);
+  filter: blur(10px);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.card{
+  border-radius: var(--radius-xxl) !important;
+}
+/* Dark mode */
+:root.dark body{
+  background: #0b0f19;
+  color: #dbe1f1;
+}
+:root.dark .bg-gradient{
+  background: linear-gradient(160deg, #0e1422 0%, #0b0f19 100%);
+}
+:root.dark .navbar,
+:root.dark .card,
+:root.dark footer{
+  background: #111827 !important;
+  color: #e5e7eb;
+}
+:root.dark .text-secondary{
+  color: #9ca3af !important;
+}
+:root.dark .hero-card{
+  background: #0f1629;
+}
+/* Smooth hover */
+.btn, .nav-link{
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, color .2s ease;
+}
+.btn:hover, .nav-link:hover{
+  transform: translateY(-1px);
+}
